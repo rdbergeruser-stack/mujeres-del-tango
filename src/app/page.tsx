@@ -309,21 +309,16 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between gap-4 pt-2">
+              <div className="flex flex-wrap items-center gap-4 pt-2">
                 <a
                   href="#catalogo"
                   className="inline-flex items-center justify-center px-6 py-3 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container font-semibold text-sm hover:opacity-90 transition-opacity"
                 >
                   Ver catálogo
                 </a>
-                <div className="text-right">
-                  <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-dark-primary block">
-                    $ 28.000
-                  </span>
-                  <span className="text-[11px] text-dark-on-surface-variant hidden sm:block">
-                    Envíos a todo el país
-                  </span>
-                </div>
+                <span className="text-xs font-semibold text-dark-on-surface-variant">
+                  Envíos a todo el país
+                </span>
               </div>
             </div>
 
