@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 interface HeroSliderProps {
   slides: SliderImage[];
   onSelectLinkedRemera?: (remeraTitle: string) => void;
+  variant?: 'standalone' | 'hero';
 }
 
 // Generador determinístico de ruido pseudoaleatorio (evita errores de hidratación SSR/CSR)
@@ -107,7 +108,11 @@ function buildRealisticTornPolygon(
 // Inclinaciones alternadas (izquierda / derecha) para que cada foto tenga personalidad propia
 const FRONT_TILTS = [-1.4, 1.5, -1.7, 1.3, -1.2, 1.6];
 
-export default function HeroSlider({ slides, onSelectLinkedRemera }: HeroSliderProps) {
+export default function HeroSlider({
+  slides,
+  onSelectLinkedRemera,
+  variant = 'standalone',
+}: HeroSliderProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -170,14 +175,22 @@ export default function HeroSlider({ slides, onSelectLinkedRemera }: HeroSliderP
     setIsPaused(false);
   };
 
+  const isHero = variant === 'hero';
+
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-9 sm:mt-12">
+    <div
+      className={
+        isHero
+          ? 'w-full h-full flex flex-col justify-center px-4 py-6 sm:px-7 sm:py-8 bg-dark-surface-container'
+          : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-9 sm:mt-12'
+      }
+    >
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="flex flex-col items-center select-none"
+        className="flex flex-col items-center select-none w-full"
       >
         {/* Escenario del Mazo Apilado estilo Revista Desgarrada a todo el ancho (1.91:1) */}
         <div
@@ -319,12 +332,12 @@ export default function HeroSlider({ slides, onSelectLinkedRemera }: HeroSliderP
 
         {/* Controles e indicadores debajo del mazo */}
         {total > 1 && (
-          <div className="flex items-center justify-center gap-4 mt-9 sm:mt-11">
+          <div className={`flex items-center justify-center gap-4 ${isHero ? 'mt-6' : 'mt-9 sm:mt-11'}`}>
             <button
               type="button"
               onClick={goPrev}
               aria-label="Foto anterior"
-              className="p-2 rounded-full bg-dark-surface-container hover:bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:border-dark-secondary transition-all"
+              className="p-2 rounded-full bg-dark-surface-container-low hover:bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:border-dark-secondary transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -352,13 +365,13 @@ export default function HeroSlider({ slides, onSelectLinkedRemera }: HeroSliderP
               type="button"
               onClick={goNext}
               aria-label="Foto siguiente"
-              className="p-2 rounded-full bg-dark-surface-container hover:bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:border-dark-primary transition-all"
+              className="p-2 rounded-full bg-dark-surface-container-low hover:bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:border-dark-primary transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }

@@ -343,46 +343,27 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Columna derecha: Fotografía editorial + placa informativa */}
-            <div className="lg:col-span-7 relative min-h-[260px] sm:min-h-[380px] bg-dark-surface-container">
-              <img
-                src="/slider/slide-1.jpg"
-                alt="Colección Mujeres del Tango — editorial callejero"
-                className="w-full h-full object-cover"
+            {/* Columna derecha: Slider Mazo Apilado Rasgado (1.91:1 administrable) */}
+            <div className="lg:col-span-7 relative bg-dark-surface-container flex items-center justify-center overflow-hidden">
+              <HeroSlider
+                variant="hero"
+                slides={sliderImages}
+                onSelectLinkedRemera={(remeraTitle) => {
+                  const match = remeras.find(
+                    (r) => r.title.toLowerCase() === remeraTitle.toLowerCase()
+                  );
+                  if (match) {
+                    handleOpenGallery(match);
+                  }
+                }}
               />
-              <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl bg-dark-surface-container-lowest/90 backdrop-blur-md border border-dark-outline-variant">
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold text-dark-on-surface">
-                    Colección 2026 · Edición Limitada
-                  </span>
-                  <span className="text-xs text-dark-on-surface-variant">
-                    Algodón peinado 24/1 · Talles S al XXL
-                  </span>
-                </div>
-                <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-dark-primary shrink-0">
-                  $ 28.000
-                </span>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* CARRUSEL DE FOTOS REALES (MAZO APILADO RASGADO 1.91:1) */}
-      <HeroSlider
-        slides={sliderImages}
-        onSelectLinkedRemera={(remeraTitle) => {
-          const match = remeras.find(
-            (r) => r.title.toLowerCase() === remeraTitle.toLowerCase()
-          );
-          if (match) {
-            handleOpenGallery(match);
-          }
-        }}
-      />
-
       {/* CATÁLOGO PRINCIPAL (Stitch) */}
-      <section id="catalogo" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14 space-y-6">
+      <section id="catalogo" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 space-y-6">
         {/* Encabezado de sección */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-dark-outline-variant pb-4">
           <div className="space-y-1">
