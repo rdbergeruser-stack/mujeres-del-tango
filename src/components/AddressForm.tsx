@@ -25,17 +25,17 @@ export default function AddressForm({
   };
 
   const inputClass = compact
-    ? 'w-full p-2 rounded-lg border border-zinc-800 text-xs text-white focus:outline-none focus:border-[#199DD0] bg-zinc-900 placeholder-zinc-500'
-    : 'w-full p-2.5 rounded-lg border border-zinc-800 text-xs sm:text-sm text-white focus:outline-none focus:border-[#199DD0] bg-zinc-900 placeholder-zinc-500';
+    ? 'w-full p-2 rounded-lg border border-dark-outline-variant text-xs text-dark-on-surface focus:outline-none focus:border-dark-secondary bg-dark-surface-container-lowest placeholder:text-dark-on-surface-variant/60'
+    : 'w-full p-2.5 rounded-lg border border-dark-outline-variant text-xs sm:text-sm text-dark-on-surface focus:outline-none focus:border-dark-secondary bg-dark-surface-container-lowest placeholder:text-dark-on-surface-variant/60';
 
-  const labelClass = 'block text-[11px] font-semibold text-zinc-300 mb-1';
+  const labelClass = 'block text-[11px] font-semibold text-dark-on-surface-variant mb-1';
 
   return (
-    <div className="space-y-3 p-3.5 rounded-xl border border-zinc-800 bg-zinc-950/90 text-zinc-200">
-      <div className="flex items-center gap-1.5 text-white font-bold text-xs border-b border-zinc-800 pb-2">
-        <MapPin className="w-3.5 h-3.5 text-[#FF00FF]" />
+    <div className="space-y-3 p-3.5 rounded-xl border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface">
+      <div className="flex items-center gap-1.5 text-dark-on-surface font-semibold text-xs border-b border-dark-outline-variant pb-2">
+        <MapPin className="w-3.5 h-3.5 text-dark-primary" />
         <span>Dirección de Envío</span>
-        {!required && <span className="text-[10px] text-zinc-500 font-normal">(Opcional)</span>}
+        {!required && <span className="text-[10px] text-dark-on-surface-variant font-normal">(Opcional)</span>}
       </div>
 
       {/* Calle y Altura */}

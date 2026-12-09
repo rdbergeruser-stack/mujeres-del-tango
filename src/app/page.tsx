@@ -4,15 +4,24 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Remera, Collection, Profile, SliderImage } from '@/types/database';
-import { formatCurrency, buildWhatsAppLink, formatDetailedAddress, parseDetailedAddress, getEmptyAddress, AddressData, deduplicateRemeras } from '@/lib/utils';
+import {
+  formatCurrency,
+  buildWhatsAppLink,
+  formatDetailedAddress,
+  parseDetailedAddress,
+  getEmptyAddress,
+  AddressData,
+  deduplicateRemeras,
+} from '@/lib/utils';
 import { OFFICIAL_REMERAS, OFFICIAL_COLLECTIONS, DEFAULT_SLIDER_IMAGES } from '@/lib/constants';
+import { useCart } from '@/context/CartContext';
 import AddressForm from '@/components/AddressForm';
 import RemeraGalleryModal from '@/components/RemeraGalleryModal';
 import HeroSlider from '@/components/HeroSlider';
 import {
   Search,
-  SlidersHorizontal,
   ShoppingBag,
+  ShoppingCart,
   CheckCircle2,
   Copy,
   Info,
@@ -20,16 +29,15 @@ import {
   CreditCard,
   Truck,
   MapPin,
-  Sparkles,
-  ChevronRight,
-  Heart,
   AlertCircle,
-  ZoomIn
+  ZoomIn,
+  Check,
 } from 'lucide-react';
 
 export default function HomePage() {
   const router = useRouter();
   const supabase = createClient();
+  const { addItem } = useCart();
 
   const [remeras, setRemeras] = useState<Remera[]>(OFFICIAL_REMERAS);
   const [collections, setCollections] = useState<Collection[]>(OFFICIAL_COLLECTIONS);
@@ -47,11 +55,12 @@ export default function HomePage() {
   // Previsualización de color y talle por tarjeta
   const [cardSelectedColor, setCardSelectedColor] = useState<Record<string, string>>({});
   const [cardSelectedSize, setCardSelectedSize] = useState<Record<string, string>>({});
+  const [addedToast, setAddedToast] = useState<string | null>(null);
 
   // Modal Colección
   const [activeCollectionModal, setActiveCollectionModal] = useState<Collection | null>(null);
 
-  // Modal de Galería y Zoom de Estampa
+  // Modal de Detalle de Producto y Zoom
   const [galleryModalRemera, setGalleryModalRemera] = useState<Remera | null>(null);
   const [galleryInitialColor, setGalleryInitialColor] = useState<string>('Blanco');
   const [galleryInitialSize, setGalleryInitialSize] = useState<string>('M');
@@ -62,7 +71,7 @@ export default function HomePage() {
     setGalleryInitialSize(size || cardSelectedSize[remera.id] || remera.sizes[0] || 'M');
   };
 
-  // Modal de Compra
+  // Modal de Compra Rápida
   const [checkoutRemera, setCheckoutRemera] = useState<Remera | null>(null);
   const [selectedSize, setSelectedSize] = useState<string>('M');
   const [selectedColor, setSelectedColor] = useState<string>('Blanco');
@@ -90,7 +99,6 @@ export default function HomePage() {
       try {
         setLoading(true);
 
-        // Carga concurrente y en paralelo para máxima velocidad inicial
         const [userRes, remerasRes, collectionsRes, sliderRes] = await Promise.all([
           supabase.auth.getUser().catch(() => ({ data: { user: null } })),
           fetch('/api/remeras').then((r) => r.json()).catch(() => ({ remeras: OFFICIAL_REMERAS })),
@@ -153,26 +161,34 @@ export default function HomePage() {
     const matchesCategory = selectedCategory === 'Todos' || item.category === selectedCategory;
     const matchesCollection = selectedCollection === 'Todas' || item.collection_name === selectedCollection;
     const matchesSize = selectedSizeFilter === 'Todos' || item.sizes.includes(selectedSizeFilter);
-    const matchesQuery =
-      searchQuery === '' ||
+    const matchesSearch =
+      searchQuery.trim() === '' ||
       item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (item.collection_name && item.collection_name.toLowerCase().includes(searchQuery.toLowerCase()));
 
-    return matchesCategory && matchesCollection && matchesSize && matchesQuery;
+    return matchesCategory && matchesCollection && matchesSize && matchesSearch;
   });
 
-  const getRemeraImageForColor = (item: Remera, color?: string): string => {
-    const activeColor = color || cardSelectedColor[item.id] || item.colors[0];
-    if (activeColor?.toLowerCase().includes('negro')) {
-      const blackImg = item.gallery_urls?.find(u => u.toLowerCase().includes('negra') || u.toLowerCase().includes('negro'));
-      if (blackImg) return blackImg;
-    }
-    if (activeColor?.toLowerCase().includes('amarill')) {
-      const yellowImg = item.gallery_urls?.find(u => u.toLowerCase().includes('amarill'));
-      if (yellowImg) return yellowImg;
+  const getRemeraImageForColor = (item: Remera, color: string) => {
+    const colorLower = color.toLowerCase();
+    if (item.gallery_urls && item.gallery_urls.length > 0) {
+      const match = item.gallery_urls.find((url) => {
+        const u = url.toLowerCase();
+        if (colorLower.includes('blanco') && u.includes('blanca')) return true;
+        if (colorLower.includes('negro') && u.includes('negra')) return true;
+        if (colorLower.includes('amarillo') && u.includes('amarilla')) return true;
+        return false;
+      });
+      if (match) return match;
     }
     return item.image_url || '/images/hero-banner.jpg';
+  };
+
+  const handleAddToCart = (remera: Remera, color: string, size: string) => {
+    addItem(remera, size, color, 1);
+    setAddedToast(`Agregada "${remera.title}" (Talle ${size} · ${color}) al carrito`);
+    setTimeout(() => setAddedToast(null), 3500);
   };
 
   const handleOpenCheckout = (remera: Remera, initialColor?: string, initialSize?: string) => {
@@ -193,6 +209,8 @@ export default function HomePage() {
     if (userProfile?.address) {
       setShippingAddress(userProfile.address);
       setShippingAddressData(parseDetailedAddress(userProfile.address));
+    } else {
+      setShippingAddressData(getEmptyAddress());
     }
   };
 
@@ -221,9 +239,7 @@ export default function HomePage() {
       return;
     }
 
-    const finalShippingAddress = deliveryType === 'envio'
-      ? (formatDetailedAddress(shippingAddressData) || shippingAddress)
-      : null;
+    const finalShippingAddress = deliveryType === 'envio' ? formatDetailedAddress(shippingAddressData) : '';
 
     try {
       setSubmittingOrder(true);
@@ -256,47 +272,103 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 pb-20 selection:bg-[#FF00FF] selection:text-white">
-      {/* HERO SECTION DE LA MARCA (COMPACTO PARA LUCIR EL CARRUSEL) */}
-      <section className="relative overflow-hidden border-b border-zinc-800 bg-gradient-to-b from-zinc-900 to-zinc-950 py-10 sm:py-14 text-center">
-        {/* Glow de fondo con colores oficiales */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[260px] bg-gradient-to-r from-[#FF00FF]/15 via-[#9900CC]/10 to-[#199DD0]/15 blur-3xl pointer-events-none rounded-full" />
+    <div className="min-h-screen bg-dark-surface text-dark-on-surface pb-16">
+      {/* Toast flotante de carrito */}
+      {addedToast && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-dark-surface-container-highest border border-dark-secondary text-dark-on-surface text-xs font-medium shadow-2xl">
+          <Check className="w-4 h-4 text-dark-secondary shrink-0" />
+          <span>{addedToast}</span>
+          <a
+            href="/carrito"
+            className="ml-2 px-2.5 py-1 rounded-lg bg-dark-primary-container text-dark-on-primary-container font-bold shrink-0"
+          >
+            Ver carrito
+          </a>
+        </div>
+      )}
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-700/60 text-xs font-semibold text-zinc-300 mb-4 shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-[#FF00FF] animate-pulse" />
-            <span>Tienda Oficial • Remeras de Colección</span>
-          </div>
+      {/* HERO EDITORIAL (Stitch 12 columnas) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+        <div className="rounded-3xl overflow-hidden border border-dark-outline-variant bg-dark-surface-container-low">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            {/* Columna izquierda: Identidad y CTA */}
+            <div className="lg:col-span-5 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <span className="inline-flex w-fit items-center gap-2 px-3.5 py-1 rounded-full bg-dark-surface-container-high text-dark-secondary text-[11px] font-semibold tracking-wide">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-magenta" />
+                  Tienda Oficial · Remeras de Colección
+                </span>
 
-          <div className="flex justify-center mb-3">
-            <img
-              src="/images/logo-horizontal.png"
-              alt="Mujeres del Tango"
-              className="h-16 sm:h-24 w-auto object-contain drop-shadow-[0_4px_24px_rgba(255,0,255,0.35)]"
-            />
-          </div>
+                <h1 className="font-display text-3xl sm:text-5xl font-bold text-dark-on-surface leading-[1.1] tracking-tight text-balance">
+                  Actitud porteña en cada estampa
+                </h1>
 
-          <p className="max-w-2xl mx-auto text-xs sm:text-sm text-zinc-400 leading-relaxed mb-5">
-            Remeras de autor inspiradas en las voces, letristas, bandoneonistas y bailarinas que hicieron historia en la música ciudadana.
-          </p>
+                <p className="text-sm sm:text-base text-dark-on-surface-variant leading-relaxed">
+                  Remeras de autor inspiradas en las voces, compositoras, bandoneonistas y bailarinas que hicieron historia en la música ciudadana.
+                </p>
+              </div>
 
-          {/* Chips con las figuras homenajeadas */}
-          <div className="flex flex-wrap items-center justify-center gap-2 max-w-4xl mx-auto">
-            {collections.map((coll) => (
-              <button
-                key={coll.name}
-                onClick={() => setActiveCollectionModal(coll)}
-                className="px-3 py-1 rounded-full text-xs font-medium bg-zinc-900/80 border border-zinc-800 hover:border-[#199DD0] hover:text-[#199DD0] transition-all flex items-center gap-1.5"
-              >
-                <span>{coll.name}</span>
-                <Info className="w-3 h-3 text-zinc-500" />
-              </button>
-            ))}
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <a
+                    href="#catalogo"
+                    className="inline-flex items-center justify-center px-6 py-3 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container font-semibold text-sm hover:opacity-90 transition-opacity"
+                  >
+                    Explorar catálogo
+                  </a>
+                  <span className="text-xs font-semibold text-dark-on-surface-variant">
+                    Envíos a todo el país
+                  </span>
+                </div>
+
+                {/* Chips con las figuras homenajeadas */}
+                <div id="homenajeadas" className="pt-2 border-t border-dark-outline-variant/60">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-dark-secondary block mb-2">
+                    Homenajeadas
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {collections.map((coll) => (
+                      <button
+                        key={coll.name}
+                        type="button"
+                        onClick={() => setActiveCollectionModal(coll)}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:border-dark-secondary hover:text-dark-secondary transition-colors inline-flex items-center gap-1"
+                      >
+                        <span>{coll.name}</span>
+                        <Info className="w-3 h-3 opacity-70" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Columna derecha: Fotografía editorial + placa informativa */}
+            <div className="lg:col-span-7 relative min-h-[260px] sm:min-h-[380px] bg-dark-surface-container">
+              <img
+                src="/slider/slide-1.jpg"
+                alt="Colección Mujeres del Tango — editorial callejero"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl bg-dark-surface-container-lowest/90 backdrop-blur-md border border-dark-outline-variant">
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold text-dark-on-surface">
+                    Colección 2026 · Edición Limitada
+                  </span>
+                  <span className="text-xs text-dark-on-surface-variant">
+                    Algodón peinado 24/1 · Talles S al XXL
+                  </span>
+                </div>
+                <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-dark-primary shrink-0">
+                  $ 28.000
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* CARRUSEL DE FOTOS REALES (1.91:1) */}
+      {/* CARRUSEL DE FOTOS REALES (MAZO APILADO RASGADO 1.91:1) */}
       <HeroSlider
         slides={sliderImages}
         onSelectLinkedRemera={(remeraTitle) => {
@@ -309,272 +381,257 @@ export default function HomePage() {
         }}
       />
 
-      {/* FILTROS Y BUSCADOR */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 relative z-10">
-        <div className="bg-zinc-900/90 backdrop-blur-md rounded-2xl border border-zinc-800 p-4 sm:p-5 shadow-xl space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-            {/* Buscador */}
-            <div className="md:col-span-6 relative">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-              <input
-                type="text"
-                placeholder="Buscar por artista (Tita, Paquita, María Nieves...) o modelo..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#199DD0] transition-colors"
-              />
-            </div>
+      {/* CATÁLOGO PRINCIPAL (Stitch) */}
+      <section id="catalogo" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14 space-y-6">
+        {/* Encabezado de sección */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-dark-outline-variant pb-4">
+          <div className="space-y-1">
+            <h2 className="font-headline text-2xl sm:text-4xl font-bold text-dark-on-surface">
+              Remeras Oficiales
+            </h2>
+            <p className="text-sm text-dark-on-surface-variant">
+              Elegí tu modelo y talle. Sumá al carrito o confirmá tu pedido por transferencia con envío inmediato.
+            </p>
+          </div>
+          <span className="w-fit font-mono text-xs tabular-nums px-3.5 py-1.5 rounded-full bg-dark-surface-container-high text-dark-secondary border border-dark-outline-variant">
+            {filteredRemeras.length} modelos
+          </span>
+        </div>
 
-            {/* Filtro Colección */}
-            <div className="md:col-span-3">
-              <select
-                value={selectedCollection}
-                onChange={(e) => setSelectedCollection(e.target.value)}
-                className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-200 focus:outline-none focus:border-[#199DD0]"
-              >
-                <option value="Todas">Todas las Colecciones</option>
-                {collections.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Filtro Talle */}
-            <div className="md:col-span-3">
-              <select
-                value={selectedSizeFilter}
-                onChange={(e) => setSelectedSizeFilter(e.target.value)}
-                className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-200 focus:outline-none focus:border-[#199DD0]"
-              >
-                {sizeOptions.map((sz) => (
-                  <option key={sz} value={sz}>
-                    {sz === 'Todos' ? 'Todos los Talles' : `Talle ${sz}`}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {/* Barra de Búsqueda y Filtros (12 columnas) */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div className="md:col-span-6 relative flex items-center rounded-[10px] bg-dark-surface-container-low border border-dark-outline-variant focus-within:border-dark-secondary transition-colors">
+            <Search className="w-4 h-4 ml-3.5 text-dark-on-surface-variant shrink-0" />
+            <input
+              type="search"
+              placeholder="Buscar por artista (Tita, Paquita, María Nieves)..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-transparent border-0 px-3 py-2.5 text-sm text-dark-on-surface placeholder:text-dark-on-surface-variant/70 focus:outline-none"
+            />
           </div>
 
-          {/* Categorías Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar text-xs">
-            <span className="text-zinc-500 text-[11px] font-semibold uppercase shrink-0 mr-1 flex items-center gap-1">
-              <SlidersHorizontal className="w-3 h-3" />
-              <span>Categoría:</span>
-            </span>
-            {categories.map((cat) => (
+          <div className="md:col-span-3">
+            <select
+              value={selectedCollection}
+              onChange={(e) => setSelectedCollection(e.target.value)}
+              className="w-full rounded-[10px] bg-dark-surface-container-low border border-dark-outline-variant px-3.5 py-2.5 text-sm text-dark-on-surface focus:outline-none focus:border-dark-secondary"
+            >
+              <option value="Todas">Todas las Homenajeadas</option>
+              {collections.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-3">
+            <select
+              value={selectedSizeFilter}
+              onChange={(e) => setSelectedSizeFilter(e.target.value)}
+              className="w-full rounded-[10px] bg-dark-surface-container-low border border-dark-outline-variant px-3.5 py-2.5 text-sm text-dark-on-surface focus:outline-none focus:border-dark-secondary"
+            >
+              {sizeOptions.map((sz) => (
+                <option key={sz} value={sz}>
+                  {sz === 'Todos' ? 'Todos los Talles (S – XXL)' : `Talle ${sz}`}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Chips de Categorías */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="Filtrar por categoría">
+          {categories.map((cat) => {
+            const isActive = selectedCategory === cat;
+            return (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all font-medium ${
-                  selectedCategory === cat
-                    ? 'bg-gradient-to-r from-[#FF00FF] to-[#199DD0] text-white font-bold shadow-[0_0_12px_rgba(255,0,255,0.4)]'
-                    : 'bg-zinc-950 text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-700'
+                className={`px-4 py-2 rounded-full whitespace-nowrap text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-dark-primary-container text-dark-on-primary-container'
+                    : 'bg-dark-surface-container-low text-dark-on-surface-variant border border-dark-outline-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface'
                 }`}
               >
                 {cat}
               </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CATÁLOGO DE REMERAS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
-        <div className="flex items-center justify-between mb-8 border-b border-zinc-800 pb-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-              <span>Remeras Oficiales</span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-[#199DD0] font-mono">
-                {filteredRemeras.length} modelos
-              </span>
-            </h2>
-            <p className="text-xs text-zinc-400 mt-1">
-              Elegí tu modelo, talle y color. Transferí y Maris te prepara el pedido con envío inmediato.
-            </p>
-          </div>
+            );
+          })}
         </div>
 
+        {/* Grilla de Productos (3 columnas editoriales) */}
         {filteredRemeras.length === 0 ? (
-          <div className="text-center py-20 bg-zinc-900/50 rounded-2xl border border-zinc-800/80 p-8">
-            <p className="text-sm text-zinc-400">
+          <div className="text-center py-16 bg-dark-surface-container-low rounded-2xl border border-dark-outline-variant p-8">
+            <p className="text-sm text-dark-on-surface-variant">
               No encontramos remeras con los filtros seleccionados.
             </p>
             <button
+              type="button"
               onClick={() => {
                 setSelectedCategory('Todos');
                 setSelectedCollection('Todas');
                 setSelectedSizeFilter('Todos');
                 setSearchQuery('');
               }}
-              className="mt-4 px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF00FF] to-[#199DD0] text-white text-xs font-bold"
+              className="mt-4 px-5 py-2.5 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container text-xs font-semibold"
             >
-              Restablecer Filtros
+              Limpiar filtros
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
             {filteredRemeras.map((item) => {
               const currentCardColor = cardSelectedColor[item.id] || item.colors[0] || 'Blanco';
+              const currentCardSize = cardSelectedSize[item.id] || item.sizes[0] || 'M';
               const displayImage = getRemeraImageForColor(item, currentCardColor);
 
               return (
-                <div
+                <article
                   key={item.id}
-                  className="group bg-zinc-900/90 rounded-2xl overflow-hidden border border-zinc-800/90 hover:border-[#199DD0] transition-all duration-300 hover:shadow-[0_8px_30px_rgba(25,157,208,0.2)] flex flex-col"
+                  className="group flex flex-col h-full overflow-hidden rounded-2xl bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary transition-colors"
                 >
-                  {/* IMAGEN MOCKUP OFICIAL CON ACCESO A ZOOM */}
+                  {/* Imagen limpia con acceso discreto a zoom / detalle */}
                   <div
-                    onClick={() => handleOpenGallery(item, currentCardColor, cardSelectedSize[item.id] || item.sizes[0])}
-                    className="relative aspect-square w-full bg-zinc-950 overflow-hidden cursor-pointer group/img"
+                    onClick={() => handleOpenGallery(item, currentCardColor, currentCardSize)}
+                    className="relative aspect-square w-full bg-dark-surface-container overflow-hidden cursor-pointer"
                   >
                     <img
                       src={displayImage}
                       alt={item.title}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
 
-                    {/* Badge de Categoría */}
-                    <div className="absolute top-3 left-3">
-                      <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-zinc-950/80 backdrop-blur-md text-[#FF00FF] border border-[#FF00FF]/30">
-                        {item.category}
-                      </span>
-                    </div>
-
-                    {/* Botón flotante para ver estampa y zoom */}
-                    <div className="absolute top-3 right-3 opacity-90 sm:opacity-0 group-hover/img:opacity-100 transition-opacity">
-                      <span className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-zinc-950/90 backdrop-blur-md text-white border border-zinc-700 hover:border-[#199DD0] flex items-center gap-1 shadow-md">
-                        <ZoomIn className="w-3 h-3 text-[#199DD0]" />
-                        <span>Ver Estampa</span>
-                      </span>
-                    </div>
-
-                    {/* Colección / Figura */}
-                    {item.collection_name && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const coll = collections.find((c) => c.name === item.collection_name);
-                          if (coll) setActiveCollectionModal(coll);
-                        }}
-                        className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md text-[10px] font-medium bg-zinc-950/80 backdrop-blur-md text-zinc-300 hover:text-white border border-zinc-800 hover:border-[#199DD0] transition-colors flex items-center gap-1 z-10"
-                      >
-                        <span>{item.collection_name}</span>
-                        <Info className="w-3 h-3 text-[#199DD0]" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      aria-label="Ver estampa en detalle"
+                      className="absolute top-3 right-3 px-2.5 py-1.5 rounded-full bg-dark-surface-container-lowest/90 border border-dark-outline-variant text-dark-on-surface text-[11px] font-semibold inline-flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5 text-dark-secondary" />
+                      <span>Ver estampa</span>
+                    </button>
                   </div>
 
-                  {/* DETALLES */}
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                    <div
-                      onClick={() => handleOpenGallery(item, currentCardColor, cardSelectedSize[item.id] || item.sizes[0])}
-                      className="cursor-pointer group/title"
-                    >
-                      <h3 className="font-bold text-white text-base leading-snug group-hover/title:text-[#199DD0] transition-colors">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
-                        {item.description}
-                      </p>
-                    </div>
+                  {/* Contenido de tarjeta */}
+                  <div className="p-5 flex flex-col flex-1 justify-between gap-4">
+                    <div className="space-y-3">
+                      <header className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                        <span className="uppercase tracking-wider text-dark-secondary">
+                          {item.category}
+                        </span>
+                        <span className="text-dark-on-surface-variant">
+                          {item.colors.join(' · ')}
+                        </span>
+                      </header>
 
-                    {/* SELECTOR DE COLORES DISPONIBLES EN LA TARJETA */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                        <span>Color disponible:</span>
-                        <span className="font-semibold text-zinc-300">{currentCardColor}</span>
+                      <div
+                        onClick={() => handleOpenGallery(item, currentCardColor, currentCardSize)}
+                        className="cursor-pointer space-y-1.5"
+                      >
+                        <h3 className="font-title text-lg font-semibold text-dark-on-surface group-hover:text-dark-primary transition-colors leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-dark-on-surface-variant line-clamp-2 leading-relaxed">
+                          {item.description}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {item.colors.map((col) => {
-                          const isSelected = currentCardColor === col;
-                          return (
-                            <button
-                              key={col}
-                              type="button"
-                              onClick={() => {
-                                setCardSelectedColor({
-                                  ...cardSelectedColor,
-                                  [item.id]: col,
-                                });
-                              }}
-                              className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-all ${
-                                isSelected
-                                  ? 'border-[#FF00FF] bg-[#FF00FF]/20 text-white font-bold'
-                                  : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white'
-                              }`}
-                            >
-                              {col}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
 
-                    {/* TALLES */}
-                    <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                        <span>Elegí tu talle:</span>
-                        <span className="font-semibold text-[#199DD0]">Talle {cardSelectedSize[item.id] || item.sizes[0] || 'M'}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.sizes.map((s) => {
-                          const isSelected = (cardSelectedSize[item.id] || item.sizes[0]) === s;
-                          return (
-                            <button
-                              key={s}
-                              type="button"
-                              onClick={() => {
-                                setCardSelectedSize({
-                                  ...cardSelectedSize,
-                                  [item.id]: s,
-                                });
-                              }}
-                              className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold border transition-all ${
-                                isSelected
-                                  ? 'border-[#199DD0] bg-[#199DD0]/25 text-white shadow-sm'
-                                  : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white hover:border-zinc-700'
-                              }`}
-                            >
-                              {s}
-                            </button>
-                          );
-                        })}
+                      {/* Selectores rápidos de color y talle */}
+                      <div className="space-y-2 pt-1">
+                        {item.colors.length > 1 && (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {item.colors.map((col) => {
+                              const isSelected = currentCardColor === col;
+                              return (
+                                <button
+                                  key={col}
+                                  type="button"
+                                  onClick={() =>
+                                    setCardSelectedColor({ ...cardSelectedColor, [item.id]: col })
+                                  }
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                                    isSelected
+                                      ? 'border-dark-primary bg-dark-surface-container-high text-dark-primary'
+                                      : 'border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface-variant hover:text-dark-on-surface'
+                                  }`}
+                                >
+                                  {col}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {item.sizes.map((s) => {
+                            const isSelected = currentCardSize === s;
+                            return (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() =>
+                                  setCardSelectedSize({ ...cardSelectedSize, [item.id]: s })
+                                }
+                                className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold border transition-colors ${
+                                  isSelected
+                                    ? 'border-dark-secondary bg-dark-surface-container text-dark-secondary'
+                                    : 'border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface-variant hover:border-dark-secondary'
+                                }`}
+                              >
+                                {s}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
 
-                    {/* PRECIO Y ACCIÓN */}
-                    <div className="pt-3 border-t border-zinc-800 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] text-zinc-500 block">Precio por transferencia:</span>
-                        <span className="text-xl font-bold text-white tracking-tight">
+                    {/* Pie de tarjeta: Precio + Acciones */}
+                    <footer className="pt-4 border-t border-dark-outline-variant flex items-center justify-between gap-2">
+                      <div className="flex flex-col">
+                        <span className="text-[11px] text-dark-on-surface-variant">
+                          Transferencia
+                        </span>
+                        <span className="font-mono text-lg font-semibold tabular-nums text-dark-on-surface">
                           {formatCurrency(item.price)}
                         </span>
                       </div>
 
-                      {currentUser ? (
+                      <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleOpenCheckout(item, currentCardColor, cardSelectedSize[item.id] || item.sizes[0])}
-                          className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FF00FF] to-[#199DD0] hover:opacity-90 text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_0_15px_rgba(255,0,255,0.3)] transition-all"
+                          type="button"
+                          onClick={() => handleAddToCart(item, currentCardColor, currentCardSize)}
+                          title="Sumar al carrito"
+                          className="p-2.5 rounded-[10px] border border-dark-outline-variant bg-dark-surface-container hover:border-dark-secondary text-dark-secondary transition-colors"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5" />
-                          <span>Comprar</span>
+                          <ShoppingCart className="w-4 h-4" />
                         </button>
-                      ) : (
-                        <a
-                          href="/login?redirect=/"
-                          className="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold block text-center transition-colors"
-                        >
-                          Ingresá para comprar
-                        </a>
-                      )}
-                    </div>
+
+                        {currentUser ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenCheckout(item, currentCardColor, currentCardSize)}
+                            className="px-4 py-2.5 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container hover:opacity-90 font-semibold text-xs inline-flex items-center gap-1.5 transition-opacity"
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                            <span>Comprar</span>
+                          </button>
+                        ) : (
+                          <a
+                            href="/login?redirect=/"
+                            className="px-3.5 py-2.5 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container hover:opacity-90 font-semibold text-xs transition-opacity"
+                          >
+                            Ingresá para comprar
+                          </a>
+                        )}
+                      </div>
+                    </footer>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
@@ -584,9 +641,9 @@ export default function HomePage() {
       {/* MODAL COLECCIÓN / HOMENAJE */}
       {activeCollectionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-zinc-900 rounded-2xl max-w-md w-full overflow-hidden border border-zinc-700 shadow-2xl">
+          <div className="bg-dark-surface-container-low rounded-2xl max-w-md w-full overflow-hidden border border-dark-outline-variant shadow-2xl">
             {activeCollectionModal.avatar_url && (
-              <div className="h-44 w-full bg-zinc-950 overflow-hidden relative">
+              <div className="h-44 w-full bg-dark-surface-container overflow-hidden relative">
                 <img
                   src={activeCollectionModal.avatar_url}
                   alt={activeCollectionModal.name}
@@ -594,38 +651,38 @@ export default function HomePage() {
                   decoding="async"
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-dark-surface-container-low to-transparent" />
               </div>
             )}
             <div className="p-6 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold text-[#FF00FF] tracking-wider">
+                <span className="text-[11px] uppercase font-semibold text-dark-secondary tracking-wider">
                   Figura Homenajeada
                 </span>
                 <button
                   onClick={() => setActiveCollectionModal(null)}
-                  className="p-1 rounded-lg text-zinc-400 hover:text-white bg-zinc-800"
+                  className="p-1.5 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface bg-dark-surface-container border border-dark-outline-variant"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <h3 className="text-2xl font-bold text-white">
+              <h3 className="font-headline text-2xl font-bold text-dark-on-surface">
                 {activeCollectionModal.name}
               </h3>
 
-              <p className="text-xs text-zinc-300 leading-relaxed">
+              <p className="text-sm text-dark-on-surface-variant leading-relaxed">
                 {activeCollectionModal.bio}
               </p>
 
-              <div className="pt-4 flex justify-between items-center border-t border-zinc-800">
-                <span className="text-xs text-zinc-500">{activeCollectionModal.instagram}</span>
+              <div className="pt-4 flex justify-between items-center border-t border-dark-outline-variant">
+                <span className="text-xs text-dark-outline">{activeCollectionModal.instagram}</span>
                 <button
                   onClick={() => {
                     setSelectedCollection(activeCollectionModal.name);
                     setActiveCollectionModal(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF00FF] to-[#199DD0] text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container text-xs font-semibold hover:opacity-90"
                 >
                   Ver sus remeras
                 </button>
@@ -635,7 +692,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* MODAL GALERÍA Y ZOOM DE LA ESTAMPA */}
+      {/* MODAL DETALLE DE PRODUCTO, ZOOM Y GUÍA DE TALLES (Stitch) */}
       {galleryModalRemera && (
         <RemeraGalleryModal
           remera={galleryModalRemera}
@@ -644,6 +701,7 @@ export default function HomePage() {
           collections={collections}
           currentUser={currentUser}
           onClose={() => setGalleryModalRemera(null)}
+          onAddToCart={(rem, color, size) => handleAddToCart(rem, color, size)}
           onOpenCheckout={(rem, color, size) => handleOpenCheckout(rem, color, size)}
           onViewCollection={(coll) => {
             setGalleryModalRemera(null);
@@ -652,32 +710,31 @@ export default function HomePage() {
         />
       )}
 
-      {/* MODAL CHECKOUT & TRANSFERENCIA */}
+      {/* MODAL CHECKOUT RÁPIDO & TRANSFERENCIA */}
       {checkoutRemera && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-          <div className="bg-zinc-900 rounded-2xl max-w-lg w-full overflow-hidden border border-zinc-700 shadow-2xl my-8">
-            {/* Header Modal */}
-            <div className="p-5 border-b border-zinc-800 flex items-center justify-between bg-zinc-950">
+          <div className="bg-dark-surface-container-low rounded-2xl max-w-lg w-full overflow-hidden border border-dark-outline-variant shadow-2xl my-8">
+            <div className="p-5 border-b border-dark-outline-variant flex items-center justify-between bg-dark-surface-container-lowest">
               <div className="flex items-center gap-3">
                 <img
                   src={getRemeraImageForColor(checkoutRemera, selectedColor)}
                   alt={checkoutRemera.title}
                   loading="lazy"
                   decoding="async"
-                  className="w-12 h-12 rounded-lg object-cover border border-zinc-800"
+                  className="w-12 h-12 rounded-lg object-cover border border-dark-outline-variant"
                 />
                 <div>
-                  <h4 className="font-bold text-white text-sm">
+                  <h4 className="font-semibold text-dark-on-surface text-sm">
                     {checkoutRemera.title}
                   </h4>
-                  <p className="text-xs text-[#FF00FF] font-semibold">
+                  <p className="text-xs font-mono text-dark-primary font-semibold">
                     {formatCurrency(checkoutRemera.price * quantity)}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setCheckoutRemera(null)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white bg-zinc-900"
+                className="p-1.5 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface bg-dark-surface-container border border-dark-outline-variant"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -685,20 +742,38 @@ export default function HomePage() {
 
             {orderSuccess ? (
               <div className="p-6 space-y-4 text-center">
-                <div className="w-14 h-14 bg-gradient-to-r from-[#FF00FF] to-[#199DD0] rounded-full flex items-center justify-center mx-auto text-white shadow-[0_0_20px_rgba(255,0,255,0.4)]">
+                <div className="w-14 h-14 bg-dark-primary-container rounded-full flex items-center justify-center mx-auto text-dark-on-primary-container">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h3 className="text-xl font-bold text-white">¡Aviso de Compra Enviado!</h3>
-                <p className="text-xs text-zinc-300">
+                <h3 className="font-headline text-2xl font-bold text-dark-on-surface">
+                  ¡Aviso de Compra Enviado!
+                </h3>
+                <p className="text-xs text-dark-on-surface-variant">
                   Registramos tu pedido correctamente. Maris verificará la transferencia y preparará tu remera.
                 </p>
 
-                <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 text-xs text-left space-y-1.5 text-zinc-300">
-                  <p><strong>Comprobante:</strong> <span className="font-mono text-[#199DD0]">{referenceCode}</span></p>
-                  <p><strong>Modelo:</strong> {checkoutRemera.title}</p>
-                  <p><strong>Talle:</strong> {selectedSize} | <strong>Color:</strong> {selectedColor}</p>
-                  <p><strong>Total:</strong> {formatCurrency(checkoutRemera.price * quantity)}</p>
-                  <p><strong>Entrega:</strong> {deliveryType === 'envio' ? (shippingAddress || formatDetailedAddress(shippingAddressData)) : 'Punto de Retiro'}</p>
+                <div className="bg-dark-surface-container p-4 rounded-xl border border-dark-outline-variant text-xs text-left space-y-1.5 text-dark-on-surface-variant">
+                  <p>
+                    <strong className="text-dark-on-surface">Comprobante:</strong>{' '}
+                    <span className="font-mono text-dark-secondary">{referenceCode}</span>
+                  </p>
+                  <p>
+                    <strong className="text-dark-on-surface">Modelo:</strong> {checkoutRemera.title}
+                  </p>
+                  <p>
+                    <strong className="text-dark-on-surface">Talle:</strong> {selectedSize} |{' '}
+                    <strong className="text-dark-on-surface">Color:</strong> {selectedColor}
+                  </p>
+                  <p>
+                    <strong className="text-dark-on-surface">Total:</strong>{' '}
+                    <span className="font-mono">{formatCurrency(checkoutRemera.price * quantity)}</span>
+                  </p>
+                  <p>
+                    <strong className="text-dark-on-surface">Entrega:</strong>{' '}
+                    {deliveryType === 'envio'
+                      ? shippingAddress || formatDetailedAddress(shippingAddressData)
+                      : 'Punto de Retiro'}
+                  </p>
                 </div>
 
                 <div className="space-y-2 pt-2">
@@ -709,7 +784,7 @@ export default function HomePage() {
                     )}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF00FF] to-[#199DD0] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(255,0,255,0.4)]"
+                    className="w-full py-3 px-4 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90"
                   >
                     <span>Notificar a Maris por WhatsApp</span>
                   </a>
@@ -719,7 +794,7 @@ export default function HomePage() {
                       setCheckoutRemera(null);
                       router.push('/mis-compras');
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-medium hover:bg-zinc-700"
+                    className="w-full py-2.5 px-4 rounded-[10px] bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface text-xs font-medium hover:bg-dark-surface-container-high"
                   >
                     Ver mis pedidos
                   </button>
@@ -727,16 +802,18 @@ export default function HomePage() {
               </div>
             ) : (
               <form onSubmit={handleSubmitOrder} className="p-5 space-y-4">
-                {/* Talle y Color Interactivo */}
+                {/* Talle y Color */}
                 <div className="space-y-3.5">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-bold text-zinc-300">
-                        Elegí tu Talle:
+                      <label className="block text-xs font-semibold text-dark-on-surface">
+                        Elegí tu talle:
                       </label>
-                      <span className="text-xs font-bold text-[#199DD0]">Talle {selectedSize}</span>
+                      <span className="text-xs font-mono font-semibold text-dark-secondary">
+                        Talle {selectedSize}
+                      </span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-5 gap-2">
                       {checkoutRemera.sizes.map((sz) => {
                         const isSelected = selectedSize === sz;
                         return (
@@ -744,10 +821,10 @@ export default function HomePage() {
                             key={sz}
                             type="button"
                             onClick={() => setSelectedSize(sz)}
-                            className={`flex-1 min-w-[50px] py-2 px-3 rounded-xl border font-mono text-xs font-bold transition-all ${
+                            className={`py-2 px-2 rounded-lg border font-mono text-xs font-semibold transition-colors ${
                               isSelected
-                                ? 'border-[#199DD0] bg-[#199DD0]/25 text-white shadow-[0_0_10px_rgba(25,157,208,0.3)] ring-1 ring-[#199DD0]'
-                                : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white hover:border-zinc-700'
+                                ? 'border-2 border-dark-secondary bg-dark-surface-container text-dark-secondary'
+                                : 'border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface-variant hover:border-dark-secondary'
                             }`}
                           >
                             {sz}
@@ -759,10 +836,10 @@ export default function HomePage() {
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-bold text-zinc-300">
-                        Elegí el Color:
+                      <label className="block text-xs font-semibold text-dark-on-surface">
+                        Elegí el color:
                       </label>
-                      <span className="text-xs font-bold text-[#FF00FF]">{selectedColor}</span>
+                      <span className="text-xs font-semibold text-dark-primary">{selectedColor}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {checkoutRemera.colors.map((col) => {
@@ -772,10 +849,10 @@ export default function HomePage() {
                             key={col}
                             type="button"
                             onClick={() => setSelectedColor(col)}
-                            className={`flex-1 py-2 px-3 rounded-xl border text-xs font-semibold transition-all ${
+                            className={`flex-1 py-2 px-3 rounded-lg border text-xs font-semibold transition-colors ${
                               isSelected
-                                ? 'border-[#FF00FF] bg-[#FF00FF]/25 text-white shadow-[0_0_10px_rgba(255,0,255,0.3)] ring-1 ring-[#FF00FF]'
-                                : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white hover:border-zinc-700'
+                                ? 'border-2 border-dark-primary bg-dark-surface-container text-dark-primary'
+                                : 'border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface-variant hover:border-dark-primary'
                             }`}
                           >
                             {col}
@@ -788,33 +865,33 @@ export default function HomePage() {
 
                 {/* Modalidad de entrega */}
                 <div>
-                  <label className="block text-xs font-bold text-zinc-300 mb-1">
+                  <label className="block text-xs font-semibold text-dark-on-surface mb-1.5">
                     Modalidad de entrega:
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setDeliveryType('envio')}
-                      className={`p-2.5 rounded-xl border text-left flex items-center gap-2 text-xs font-semibold ${
+                      className={`p-2.5 rounded-lg border text-left flex items-center gap-2 text-xs font-semibold ${
                         deliveryType === 'envio'
-                          ? 'border-[#FF00FF] bg-[#FF00FF]/15 text-white'
-                          : 'border-zinc-800 bg-zinc-950 text-zinc-400'
+                          ? 'border-2 border-dark-secondary bg-dark-surface-container text-dark-on-surface'
+                          : 'border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface-variant'
                       }`}
                     >
-                      <Truck className="w-4 h-4 text-[#FF00FF]" />
+                      <Truck className="w-4 h-4 text-dark-secondary" />
                       <span>Envío a Domicilio</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDeliveryType('retiro')}
-                      className={`p-2.5 rounded-xl border text-left flex items-center gap-2 text-xs font-semibold ${
+                      className={`p-2.5 rounded-lg border text-left flex items-center gap-2 text-xs font-semibold ${
                         deliveryType === 'retiro'
-                          ? 'border-[#199DD0] bg-[#199DD0]/15 text-white'
-                          : 'border-zinc-800 bg-zinc-950 text-zinc-400'
+                          ? 'border-2 border-dark-secondary bg-dark-surface-container text-dark-on-surface'
+                          : 'border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface-variant'
                       }`}
                     >
-                      <MapPin className="w-4 h-4 text-[#199DD0]" />
+                      <MapPin className="w-4 h-4 text-dark-secondary" />
                       <span>Punto de Retiro</span>
                     </button>
                   </div>
@@ -835,32 +912,37 @@ export default function HomePage() {
                 </div>
 
                 {/* Datos bancarios */}
-                <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2.5 text-xs text-zinc-300">
-                  <div className="flex items-center gap-1.5 font-bold text-white">
-                    <CreditCard className="w-4 h-4 text-[#FF00FF]" />
-                    <span>Datos Bancarios para Transferencia:</span>
+                <div className="p-4 rounded-xl bg-dark-surface-container border border-dark-outline-variant space-y-2.5 text-xs text-dark-on-surface-variant">
+                  <div className="flex items-center gap-1.5 font-semibold text-dark-secondary uppercase text-[11px] tracking-wider">
+                    <CreditCard className="w-4 h-4" />
+                    <span>Datos bancarios · {bankHolder}</span>
                   </div>
-                  <p><strong>Titular:</strong> {bankHolder}</p>
-                  <p><strong>Entidad:</strong> {bankName}</p>
+                  <p>
+                    <strong className="text-dark-on-surface">Entidad:</strong> {bankName}
+                  </p>
 
-                  <div className="flex items-center justify-between bg-zinc-900 p-2.5 rounded-lg border border-zinc-800">
-                    <span className="font-mono text-zinc-300">Alias: <strong>{bankAlias}</strong></span>
+                  <div className="flex items-center justify-between bg-dark-surface-container-lowest p-2.5 rounded-lg border border-dark-outline-variant">
+                    <span className="font-mono text-dark-on-surface">
+                      Alias: <strong>{bankAlias}</strong>
+                    </span>
                     <button
                       type="button"
                       onClick={() => handleCopy(bankAlias, 'alias')}
-                      className="text-xs text-[#199DD0] hover:underline flex items-center gap-1"
+                      className="text-xs text-dark-secondary hover:underline flex items-center gap-1"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       <span>{copiedAlias ? 'Copiado' : 'Copiar'}</span>
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between bg-zinc-900 p-2.5 rounded-lg border border-zinc-800">
-                    <span className="font-mono text-zinc-300">CBU: <strong>{bankCbu}</strong></span>
+                  <div className="flex items-center justify-between bg-dark-surface-container-lowest p-2.5 rounded-lg border border-dark-outline-variant">
+                    <span className="font-mono text-dark-on-surface">
+                      CBU: <strong>{bankCbu}</strong>
+                    </span>
                     <button
                       type="button"
                       onClick={() => handleCopy(bankCbu, 'cbu')}
-                      className="text-xs text-[#199DD0] hover:underline flex items-center gap-1"
+                      className="text-xs text-dark-secondary hover:underline flex items-center gap-1"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       <span>{copiedCbu ? 'Copiado' : 'Copiar'}</span>
@@ -870,8 +952,8 @@ export default function HomePage() {
 
                 {/* Código de comprobante */}
                 <div>
-                  <label className="block text-xs font-bold text-zinc-300 mb-1">
-                    Número de Comprobante / Referencia de Transferencia <span className="text-red-400">*</span>
+                  <label className="block text-xs font-semibold text-dark-on-surface mb-1">
+                    Número de Comprobante / Referencia <span className="text-dark-primary">*</span>
                   </label>
                   <input
                     type="text"
@@ -879,16 +961,13 @@ export default function HomePage() {
                     placeholder="Ej: 123456789 o código de operación"
                     value={referenceCode}
                     onChange={(e) => setReferenceCode(e.target.value)}
-                    className="w-full p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#199DD0]"
+                    className="w-full p-2.5 rounded-lg bg-dark-surface-container border border-dark-outline-variant text-xs text-dark-on-surface placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-dark-secondary"
                   />
-                  <span className="text-[10px] text-zinc-500 mt-1 block">
-                    Pegá el número de comprobante emitido por tu banco o billetera virtual.
-                  </span>
                 </div>
 
                 {/* Observaciones */}
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                  <label className="block text-xs font-medium text-dark-on-surface-variant mb-1">
                     Aclaraciones para Maris (Opcional):
                   </label>
                   <input
@@ -896,25 +975,24 @@ export default function HomePage() {
                     placeholder="Ej: Si podés entregármela un sábado a la tarde"
                     value={orderNotes}
                     onChange={(e) => setOrderNotes(e.target.value)}
-                    className="w-full p-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-700"
+                    className="w-full p-2 rounded-lg bg-dark-surface-container border border-dark-outline-variant text-xs text-dark-on-surface placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-dark-secondary"
                   />
                 </div>
 
-                {/* Error Banner */}
                 {checkoutError && (
-                  <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-700/80 text-red-200 text-xs flex items-center gap-2.5 shadow-sm">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
-                    <span className="leading-relaxed">{checkoutError}</span>
+                  <div className="p-3.5 rounded-xl bg-dark-error-container border border-dark-error text-dark-on-error-container text-xs flex items-center gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{checkoutError}</span>
                   </div>
                 )}
 
                 <button
                   type="submit"
                   disabled={submittingOrder}
-                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF00FF] to-[#199DD0] hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(255,0,255,0.4)] transition-all"
+                  className="w-full py-3 px-4 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container hover:opacity-90 disabled:opacity-50 font-semibold text-xs flex items-center justify-center gap-2 transition-opacity"
                 >
                   {submittingOrder ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-dark-on-primary-container border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <>
                       <CheckCircle2 className="w-4 h-4" />

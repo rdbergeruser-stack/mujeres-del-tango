@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --background: #09090b;
-  --foreground: #fafafa;
+  --background: #1C0F1A;
+  --foreground: #F4DCEC;
 }
 
 body {
@@ -28,18 +28,27 @@ body {
   border-image: linear-gradient(135deg, #FF00FF 0%, #199DD0 100%) 1;
 }
 
-/* Scrollbar estilizada con colores de la marca */
+/* Ocultar scrollbar horizontal en tiras de chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Scrollbar estilizada con la paleta editorial */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #18181b;
+  background: #160A15;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: #564052;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #199DD0;
+  background: #79D1FF;
 }

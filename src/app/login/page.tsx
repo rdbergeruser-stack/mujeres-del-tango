@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { usernameToInternalEmail, formatDetailedAddress, getEmptyAddress, AddressData } from '@/lib/utils';
 import AddressForm from '@/components/AddressForm';
-import { LogIn, UserPlus, AlertCircle } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 
 function LoginForm() {
   const router = useRouter();
@@ -17,12 +17,13 @@ function LoginForm() {
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Campos Login (Usuario y Contraseña)
   const [loginUser, setLoginUser] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // Campos Registro (Usuario, Nombre, WhatsApp, Dirección y Contraseña)
+  // Campos Registro
   const [regFullName, setRegFullName] = useState('');
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
@@ -55,7 +56,7 @@ function LoginForm() {
           .from('tango_profiles')
           .select('role, must_change_password')
           .eq('id', data.user.id)
-          .single();
+          .maybeSingle();
 
         if ((profile as any)?.must_change_password) {
           router.push('/cambiar-clave');
@@ -101,7 +102,6 @@ function LoginForm() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al crear la cuenta');
 
-      // Inicio de sesión directo con el email interno
       const internalEmail = usernameToInternalEmail(cleanUser);
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: internalEmail,
@@ -109,9 +109,9 @@ function LoginForm() {
       });
 
       if (signInError) {
-        alert('Cuenta creada exitosamente. Por favor iniciá sesión con tu usuario y contraseña.');
         setActiveTab('login');
         setLoginUser(cleanUser);
+        setErrorMessage('Cuenta creada. Iniciá sesión con tu usuario y contraseña.');
       } else {
         router.push(redirectPath);
         router.refresh();
@@ -124,64 +124,81 @@ function LoginForm() {
   };
 
   return (
-    <div className="max-w-md w-full bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-800 overflow-hidden text-zinc-100">
-      {/* Header con Logo Oficial */}
-      <div className="bg-zinc-950 p-6 text-center border-b border-zinc-800">
-        <img
-          src="/images/logo-horizontal.png"
-          alt="Mujeres del Tango"
-          className="h-14 mx-auto object-contain drop-shadow-[0_2px_15px_rgba(255,0,255,0.3)] mb-2"
-        />
-        <p className="text-xs text-zinc-400">
-          Acceso a la Tienda Oficial
-        </p>
-      </div>
+    <div className="w-full max-w-md space-y-5">
+      <a
+        href="/"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-dark-secondary hover:underline"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>Volver al catálogo</span>
+      </a>
 
-      {/* Tabs */}
-      <div className="flex border-b border-zinc-800 text-xs font-semibold bg-zinc-950/50">
-        <button
-          onClick={() => {
-            setActiveTab('login');
-            setErrorMessage(null);
-          }}
-          className={`flex-1 py-3 text-center transition-colors ${
-            activeTab === 'login'
-              ? 'text-white border-b-2 border-[#199DD0] bg-zinc-900 font-bold'
-              : 'text-zinc-500 hover:text-zinc-300'
-          }`}
-        >
-          Iniciar Sesión
-        </button>
-        <button
-          onClick={() => {
-            setActiveTab('register');
-            setErrorMessage(null);
-          }}
-          className={`flex-1 py-3 text-center transition-colors ${
-            activeTab === 'register'
-              ? 'text-white border-b-2 border-[#FF00FF] bg-zinc-900 font-bold'
-              : 'text-zinc-500 hover:text-zinc-300'
-          }`}
-        >
-          Crear Cuenta
-        </button>
-      </div>
+      <section className="w-full p-6 sm:p-8 rounded-3xl bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-6">
+        {/* Encabezado Editorial */}
+        <div className="space-y-1.5 text-center">
+          <h1 className="font-headline text-3xl font-bold text-dark-on-surface">
+            {activeTab === 'login' ? 'Ingresá a tu cuenta' : 'Creá tu cuenta'}
+          </h1>
+          <p className="text-sm text-dark-on-surface-variant">
+            Guardá tu carrito, seguí tu envío y confirmá tu compra con Maris.
+          </p>
+        </div>
 
-      <div className="p-6">
+        {/* Toggle Ingresar / Crear cuenta (Stitch) */}
+        <div
+          className="grid grid-cols-2 p-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant"
+          role="tablist"
+          aria-label="Tipo de acceso"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'login'}
+            onClick={() => {
+              setActiveTab('login');
+              setErrorMessage(null);
+            }}
+            className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
+              activeTab === 'login'
+                ? 'bg-dark-surface-container-highest text-dark-on-surface'
+                : 'text-dark-on-surface-variant hover:text-dark-on-surface'
+            }`}
+          >
+            Ingresar
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'register'}
+            onClick={() => {
+              setActiveTab('register');
+              setErrorMessage(null);
+            }}
+            className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
+              activeTab === 'register'
+                ? 'bg-dark-surface-container-highest text-dark-on-surface'
+                : 'text-dark-on-surface-variant hover:text-dark-on-surface'
+            }`}
+          >
+            Crear cuenta
+          </button>
+        </div>
+
         {errorMessage && (
-          <div className="mb-4 p-3 rounded-xl bg-red-950/40 border border-red-800/80 text-red-200 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+          <div className="p-3.5 rounded-xl bg-dark-error-container border border-dark-error text-dark-on-error-container text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {activeTab === 'login' ? (
           <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
+            <div className="space-y-1.5">
+              <label htmlFor="login-user" className="block text-xs font-semibold text-dark-on-surface">
                 Usuario
               </label>
               <input
+                id="login-user"
                 type="text"
                 required
                 autoCapitalize="none"
@@ -189,46 +206,55 @@ function LoginForm() {
                 placeholder="Tu usuario"
                 value={loginUser}
                 onChange={(e) => setLoginUser(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#199DD0]"
+                className="w-full rounded-[10px] bg-dark-surface-container border border-dark-outline-variant px-3.5 py-2.5 text-sm text-dark-on-surface placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-dark-secondary"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
+            <div className="space-y-1.5">
+              <label htmlFor="login-pass" className="block text-xs font-semibold text-dark-on-surface">
                 Contraseña
               </label>
-              <input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#199DD0]"
-              />
+              <div className="relative flex items-center">
+                <input
+                  id="login-pass"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  placeholder="••••••••"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  className="w-full rounded-[10px] bg-dark-surface-container border border-dark-outline-variant pl-3.5 pr-11 py-2.5 text-sm text-dark-on-surface placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-dark-secondary"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  className="absolute right-2.5 p-1.5 text-dark-on-surface-variant hover:text-dark-on-surface"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF00FF] to-[#199DD0] hover:opacity-90 disabled:opacity-50 text-white font-bold text-xs transition-opacity flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(255,0,255,0.3)]"
-              >
-                {loading ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <LogIn className="w-4 h-4" />
-                    <span>Ingresar</span>
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-2 py-3.5 px-5 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container hover:opacity-90 disabled:opacity-50 font-semibold text-sm flex items-center justify-center gap-2 transition-opacity"
+            >
+              {loading ? (
+                <div className="w-4 h-4 border-2 border-dark-on-primary-container border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" />
+                  <span>Ingresar y continuar</span>
+                </>
+              )}
+            </button>
           </form>
         ) : (
           <form onSubmit={handleRegister} className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                Nombre Completo <span className="text-[#FF00FF]">*</span>
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-dark-on-surface">
+                Nombre y apellido <span className="text-dark-primary">*</span>
               </label>
               <input
                 type="text"
@@ -236,13 +262,13 @@ function LoginForm() {
                 placeholder="Nombre y apellido"
                 value={regFullName}
                 onChange={(e) => setRegFullName(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF00FF]"
+                className="w-full rounded-[10px] bg-dark-surface-container border border-dark-outline-variant px-3.5 py-2.5 text-sm text-dark-on-surface placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-dark-secondary"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                Nombre de Usuario <span className="text-[#FF00FF]">*</span>
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-dark-on-surface">
+                Nombre de usuario <span className="text-dark-primary">*</span>
               </label>
               <input
                 type="text"
@@ -252,15 +278,15 @@ function LoginForm() {
                 placeholder="Elegí tu nombre de usuario"
                 value={regUsername}
                 onChange={(e) => setRegUsername(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-sm text-white font-mono placeholder-zinc-500 focus:outline-none focus:border-[#FF00FF]"
+                className="w-full rounded-[10px] bg-dark-surface-container border border-dark-outline-variant px-3.5 py-2.5 text-sm font-mono text-dark-on-surface placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-dark-secondary"
               />
-              <span className="text-[10px] text-zinc-500 block mt-0.5">
-                Será tu nombre para ingresar al sitio (sin correos ni spam).
+              <span className="text-[11px] text-dark-on-surface-variant block">
+                Será tu usuario para ingresar a la tienda (sin correos ni spam).
               </span>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-dark-on-surface">
                 WhatsApp / Teléfono
               </label>
               <input
@@ -268,12 +294,14 @@ function LoginForm() {
                 placeholder="Ej: 11 2345 6789"
                 value={regPhone}
                 onChange={(e) => setRegPhone(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF00FF]"
+                className="w-full rounded-[10px] bg-dark-surface-container border border-dark-outline-variant px-3.5 py-2.5 text-sm text-dark-on-surface placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-dark-secondary"
               />
             </div>
 
-            {/* Formulario Detallado de Dirección */}
-            <div>
+            <div className="pt-1">
+              <label className="block text-xs font-semibold text-dark-on-surface mb-1.5">
+                Dirección de Envío (Opcional)
+              </label>
               <AddressForm
                 value={regAddressData}
                 onChange={setRegAddressData}
@@ -281,48 +309,56 @@ function LoginForm() {
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                Contraseña (mínimo 6 caracteres) <span className="text-[#FF00FF]">*</span>
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-dark-on-surface">
+                Contraseña (mínimo 6 caracteres) <span className="text-dark-primary">*</span>
               </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                placeholder="••••••••"
-                value={regPassword}
-                onChange={(e) => setRegPassword(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF00FF]"
-              />
+              <div className="relative flex items-center">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  placeholder="••••••••"
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  className="w-full rounded-[10px] bg-dark-surface-container border border-dark-outline-variant pl-3.5 pr-11 py-2.5 text-sm text-dark-on-surface placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-dark-secondary"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  className="absolute right-2.5 p-1.5 text-dark-on-surface-variant hover:text-dark-on-surface"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF00FF] to-[#199DD0] hover:opacity-90 disabled:opacity-50 text-white font-bold text-xs transition-opacity flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(255,0,255,0.3)]"
-              >
-                {loading ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <UserPlus className="w-4 h-4" />
-                    <span>Crear Cuenta</span>
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-2 py-3.5 px-5 rounded-[10px] bg-dark-primary-container text-dark-on-primary-container hover:opacity-90 disabled:opacity-50 font-semibold text-sm flex items-center justify-center gap-2 transition-opacity"
+            >
+              {loading ? (
+                <div className="w-4 h-4 border-2 border-dark-on-primary-container border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <>
+                  <UserPlus className="w-4 h-4" />
+                  <span>Crear cuenta y continuar</span>
+                </>
+              )}
+            </button>
           </form>
         )}
-      </div>
+      </section>
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-zinc-950 flex items-center justify-center px-4 py-12">
-      <Suspense fallback={<div className="text-zinc-500 text-xs">Cargando...</div>}>
+    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4 sm:p-6 bg-dark-surface">
+      <Suspense fallback={<div className="text-dark-on-surface-variant text-sm">Cargando...</div>}>
         <LoginForm />
       </Suspense>
     </div>

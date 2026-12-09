@@ -324,7 +324,7 @@ export default function HeroSlider({ slides, onSelectLinkedRemera }: HeroSliderP
               type="button"
               onClick={goPrev}
               aria-label="Foto anterior"
-              className="p-2 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 hover:border-[#199DD0] transition-all shadow-md"
+              className="p-2 rounded-full bg-dark-surface-container hover:bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:border-dark-secondary transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -340,8 +340,8 @@ export default function HeroSlider({ slides, onSelectLinkedRemera }: HeroSliderP
                     aria-label={`Ir a foto ${idx + 1}`}
                     className={`h-2 rounded-full transition-all ${
                       isCurrent
-                        ? 'w-7 bg-gradient-to-r from-[#FF00FF] to-[#199DD0] shadow-[0_0_10px_rgba(255,0,255,0.5)]'
-                        : 'w-2 bg-zinc-700 hover:bg-zinc-500'
+                        ? 'w-7 bg-dark-primary-container'
+                        : 'w-2 bg-dark-outline-variant hover:bg-dark-secondary'
                     }`}
                   />
                 );
@@ -352,7 +352,7 @@ export default function HeroSlider({ slides, onSelectLinkedRemera }: HeroSliderP
               type="button"
               onClick={goNext}
               aria-label="Foto siguiente"
-              className="p-2 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 hover:border-[#FF00FF] transition-all shadow-md"
+              className="p-2 rounded-full bg-dark-surface-container hover:bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:border-dark-primary transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
