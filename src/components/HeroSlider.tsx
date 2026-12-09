@@ -177,14 +177,134 @@ export default function HeroSlider({
 
   const isHero = variant === 'hero';
 
+  // Modo integrado en la columna derecha del Hero: ocupa el 100% de la división sin espacios vacíos
+  if (isHero) {
+    const currentSlide = activeSlides[currentIndex] || activeSlides[0];
+    return (
+      <div
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative w-full h-full min-h-[280px] sm:min-h-[420px] overflow-hidden bg-dark-surface-container select-none group"
+      >
+        {activeSlides.map((slide, idx) => {
+          const isCurrent = idx === currentIndex;
+          return (
+            <div
+              key={slide.id}
+              onClick={goNext}
+              className={`absolute inset-0 transition-opacity duration-700 ease-in-out cursor-pointer ${
+                isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+              }`}
+            >
+              <img
+                src={slide.image_url}
+                alt={slide.title || 'Mujeres del Tango'}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+              />
+              <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-dark-surface-container-lowest/90 via-dark-surface-container-lowest/35 to-transparent pointer-events-none" />
+            </div>
+          );
+        })}
+
+        {/* Flechas laterales discretas */}
+        {total > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                goPrev();
+              }}
+              aria-label="Foto anterior"
+              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-dark-surface-container-lowest/75 hover:bg-dark-surface-container-lowest text-dark-on-surface border border-dark-outline-variant backdrop-blur-md opacity-85 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                goNext();
+              }}
+              aria-label="Foto siguiente"
+              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-dark-surface-container-lowest/75 hover:bg-dark-surface-container-lowest text-dark-on-surface border border-dark-outline-variant backdrop-blur-md opacity-85 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          </>
+        )}
+
+        {/* Placa inferior editorial + puntitos indicadores */}
+        <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 z-20 flex flex-col gap-3">
+          {(currentSlide.title || currentSlide.subtitle || currentSlide.linked_remera_title) && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 sm:px-5 rounded-xl bg-dark-surface-container-lowest/90 backdrop-blur-md border border-dark-outline-variant">
+              <div className="min-w-0">
+                {currentSlide.title && (
+                  <h2 className="text-sm sm:text-base font-semibold text-dark-on-surface truncate">
+                    {currentSlide.title}
+                  </h2>
+                )}
+                {currentSlide.subtitle && (
+                  <p className="text-xs text-dark-on-surface-variant line-clamp-1 mt-0.5">
+                    {currentSlide.subtitle}
+                  </p>
+                )}
+              </div>
+
+              {currentSlide.linked_remera_title && onSelectLinkedRemera ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectLinkedRemera(currentSlide.linked_remera_title!);
+                  }}
+                  className="self-start sm:self-auto px-3.5 py-2 rounded-lg bg-dark-primary-container text-dark-on-primary-container hover:opacity-90 font-semibold text-xs inline-flex items-center gap-1.5 transition-opacity shrink-0"
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                  <span>Ver esta remera</span>
+                </button>
+              ) : (
+                <span className="font-mono text-base sm:text-lg font-semibold tabular-nums text-dark-primary shrink-0">
+                  $ 28.000
+                </span>
+              )}
+            </div>
+          )}
+
+          {total > 1 && (
+            <div className="flex items-center justify-center gap-2">
+              {activeSlides.map((slide, idx) => {
+                const isCurrent = idx === currentIndex;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentIndex(idx);
+                    }}
+                    aria-label={`Ir a foto ${idx + 1}`}
+                    className={`h-1.5 rounded-full transition-all ${
+                      isCurrent
+                        ? 'w-7 bg-dark-primary-container'
+                        : 'w-2 bg-dark-on-surface/40 hover:bg-dark-on-surface/75'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={
-        isHero
-          ? 'w-full h-full flex flex-col justify-center px-4 py-6 sm:px-7 sm:py-8 bg-dark-surface-container'
-          : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-9 sm:mt-12'
-      }
-    >
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-9 sm:mt-12">
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
@@ -284,13 +404,6 @@ export default function HeroSlider({
 
                     {/* Degradado inferior para legibilidad */}
                     <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
-
-                    {/* Contador arriba a la derecha */}
-                    {isTop && total > 1 && (
-                      <div className="absolute top-5 right-6 sm:top-7 sm:right-8 z-20 px-2.5 py-1 rounded-full bg-zinc-950/80 backdrop-blur-md border border-white/15 text-[10px] sm:text-xs font-mono text-zinc-200">
-                        {currentIndex + 1} / {total}
-                      </div>
-                    )}
 
                     {/* Texto y botón "Ver esta remera" */}
                     {isTop && (slide.title || slide.subtitle || slide.linked_remera_title) && (
