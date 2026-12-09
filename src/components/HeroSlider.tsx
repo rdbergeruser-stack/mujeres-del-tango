@@ -181,7 +181,7 @@ export default function HeroSlider({
     <div
       className={
         isHero
-          ? 'relative w-full h-full min-h-[340px] sm:min-h-[450px] flex flex-col justify-between p-3 sm:p-5 bg-dark-surface-container overflow-hidden'
+          ? 'relative w-full h-full min-h-[240px] sm:min-h-[420px] flex flex-col justify-between p-3 sm:p-5 bg-dark-surface-container overflow-hidden'
           : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-9 sm:mt-12'
       }
     >
@@ -195,7 +195,7 @@ export default function HeroSlider({
         {/* Escenario del Mazo Apilado estilo Revista Desgarrada ocupando toda la división */}
         <div
           style={isHero ? undefined : { aspectRatio: '1.91 / 1' }}
-          className={`relative w-full ${isHero ? 'flex-1 min-h-[300px] sm:min-h-[400px]' : ''}`}
+          className={`relative w-full ${isHero ? 'flex-1 min-h-[210px] sm:min-h-[370px]' : ''}`}
         >
           {/* Halo ambiental sutil */}
           <div className="absolute -inset-4 bg-gradient-to-r from-[#FF00FF]/15 via-[#9900CC]/10 to-[#199DD0]/15 blur-2xl rounded-full pointer-events-none" />
