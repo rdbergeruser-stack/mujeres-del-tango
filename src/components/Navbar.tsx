@@ -73,12 +73,13 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 bg-dark-surface-container-lowest/95 backdrop-blur-md text-dark-on-surface border-b border-dark-outline-variant">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20 gap-4">
-          {/* MARCA EDITORIAL (Stitch: punto magenta + Playfair + logo) */}
-          <a href="/" className="flex items-center gap-2.5 group py-2 shrink-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-brand-magenta shrink-0" aria-hidden="true" />
-            <span className="font-headline text-xl sm:text-2xl font-semibold tracking-tight text-dark-on-surface group-hover:text-dark-primary transition-colors">
-              Mujeres del Tango
-            </span>
+          {/* LOGO OFICIAL */}
+          <a href="/" className="flex items-center gap-3 group py-2 shrink-0">
+            <img
+              src="/images/logo-horizontal.png"
+              alt="Mujeres del Tango"
+              className="h-10 sm:h-12 w-auto object-contain transition-transform group-hover:scale-105 drop-shadow-[0_2px_12px_rgba(255,0,255,0.25)]"
+            />
           </a>
 
           {/* NAVEGACIÓN PRINCIPAL ESCRITORIO */}

@@ -9,14 +9,13 @@ export default function Footer() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          {/* Identidad editorial */}
+          {/* Identidad con Logo Oficial */}
           <div className="md:col-span-5 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-brand-magenta" aria-hidden="true" />
-              <span className="font-headline text-2xl font-semibold text-dark-on-surface">
-                Mujeres del Tango
-              </span>
-            </div>
+            <img
+              src="/images/logo-horizontal.png"
+              alt="Mujeres del Tango"
+              className="h-11 w-auto object-contain drop-shadow-[0_2px_12px_rgba(255,0,255,0.2)]"
+            />
             <p className="text-dark-on-surface-variant text-sm leading-relaxed max-w-md">
               Tienda oficial de remeras temáticas inspiradas en las pioneras, letristas, cantantes, músicas y bailarinas de nuestra cultura ciudadana.
             </p>

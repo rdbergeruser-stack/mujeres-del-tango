@@ -134,8 +134,13 @@ function LoginForm() {
       </a>
 
       <section className="w-full p-6 sm:p-8 rounded-3xl bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-6">
-        {/* Encabezado Editorial */}
-        <div className="space-y-1.5 text-center">
+        {/* Encabezado Editorial con Logo Oficial */}
+        <div className="space-y-2 text-center">
+          <img
+            src="/images/logo-horizontal.png"
+            alt="Mujeres del Tango"
+            className="h-12 mx-auto object-contain drop-shadow-[0_2px_14px_rgba(255,0,255,0.25)] mb-1"
+          />
           <h1 className="font-headline text-3xl font-bold text-dark-on-surface">
             {activeTab === 'login' ? 'Ingresá a tu cuenta' : 'Creá tu cuenta'}
           </h1>
