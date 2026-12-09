@@ -177,145 +177,25 @@ export default function HeroSlider({
 
   const isHero = variant === 'hero';
 
-  // Modo integrado en la columna derecha del Hero: ocupa el 100% de la división sin espacios vacíos
-  if (isHero) {
-    const currentSlide = activeSlides[currentIndex] || activeSlides[0];
-    return (
-      <div
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        className="relative w-full h-full min-h-[280px] sm:min-h-[420px] overflow-hidden bg-dark-surface-container select-none group"
-      >
-        {activeSlides.map((slide, idx) => {
-          const isCurrent = idx === currentIndex;
-          return (
-            <div
-              key={slide.id}
-              onClick={goNext}
-              className={`absolute inset-0 transition-opacity duration-700 ease-in-out cursor-pointer ${
-                isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-              }`}
-            >
-              <img
-                src={slide.image_url}
-                alt={slide.title || 'Mujeres del Tango'}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-dark-surface-container-lowest/90 via-dark-surface-container-lowest/35 to-transparent pointer-events-none" />
-            </div>
-          );
-        })}
-
-        {/* Flechas laterales discretas */}
-        {total > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                goPrev();
-              }}
-              aria-label="Foto anterior"
-              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-dark-surface-container-lowest/75 hover:bg-dark-surface-container-lowest text-dark-on-surface border border-dark-outline-variant backdrop-blur-md opacity-85 sm:opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                goNext();
-              }}
-              aria-label="Foto siguiente"
-              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-dark-surface-container-lowest/75 hover:bg-dark-surface-container-lowest text-dark-on-surface border border-dark-outline-variant backdrop-blur-md opacity-85 sm:opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          </>
-        )}
-
-        {/* Placa inferior editorial + puntitos indicadores */}
-        <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 z-20 flex flex-col gap-3">
-          {(currentSlide.title || currentSlide.subtitle || currentSlide.linked_remera_title) && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 sm:px-5 rounded-xl bg-dark-surface-container-lowest/90 backdrop-blur-md border border-dark-outline-variant">
-              <div className="min-w-0">
-                {currentSlide.title && (
-                  <h2 className="text-sm sm:text-base font-semibold text-dark-on-surface truncate">
-                    {currentSlide.title}
-                  </h2>
-                )}
-                {currentSlide.subtitle && (
-                  <p className="text-xs text-dark-on-surface-variant line-clamp-1 mt-0.5">
-                    {currentSlide.subtitle}
-                  </p>
-                )}
-              </div>
-
-              {currentSlide.linked_remera_title && onSelectLinkedRemera ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectLinkedRemera(currentSlide.linked_remera_title!);
-                  }}
-                  className="self-start sm:self-auto px-3.5 py-2 rounded-lg bg-dark-primary-container text-dark-on-primary-container hover:opacity-90 font-semibold text-xs inline-flex items-center gap-1.5 transition-opacity shrink-0"
-                >
-                  <ZoomIn className="w-3.5 h-3.5" />
-                  <span>Ver esta remera</span>
-                </button>
-              ) : (
-                <span className="font-mono text-base sm:text-lg font-semibold tabular-nums text-dark-primary shrink-0">
-                  $ 28.000
-                </span>
-              )}
-            </div>
-          )}
-
-          {total > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              {activeSlides.map((slide, idx) => {
-                const isCurrent = idx === currentIndex;
-                return (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setCurrentIndex(idx);
-                    }}
-                    aria-label={`Ir a foto ${idx + 1}`}
-                    className={`h-1.5 rounded-full transition-all ${
-                      isCurrent
-                        ? 'w-7 bg-dark-primary-container'
-                        : 'w-2 bg-dark-on-surface/40 hover:bg-dark-on-surface/75'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-9 sm:mt-12">
+    <div
+      className={
+        isHero
+          ? 'relative w-full h-full min-h-[340px] sm:min-h-[450px] flex flex-col justify-between p-3 sm:p-5 bg-dark-surface-container overflow-hidden'
+          : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-9 sm:mt-12'
+      }
+    >
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="flex flex-col items-center select-none w-full"
+        className={`flex flex-col items-center select-none w-full ${isHero ? 'flex-1 h-full' : ''}`}
       >
-        {/* Escenario del Mazo Apilado estilo Revista Desgarrada a todo el ancho (1.91:1) */}
+        {/* Escenario del Mazo Apilado estilo Revista Desgarrada ocupando toda la división */}
         <div
-          style={{ aspectRatio: '1.91 / 1' }}
-          className="relative w-full"
+          style={isHero ? undefined : { aspectRatio: '1.91 / 1' }}
+          className={`relative w-full ${isHero ? 'flex-1 min-h-[300px] sm:min-h-[400px]' : ''}`}
         >
           {/* Halo ambiental sutil */}
           <div className="absolute -inset-4 bg-gradient-to-r from-[#FF00FF]/15 via-[#9900CC]/10 to-[#199DD0]/15 blur-2xl rounded-full pointer-events-none" />
@@ -445,7 +325,7 @@ export default function HeroSlider({
 
         {/* Controles e indicadores debajo del mazo */}
         {total > 1 && (
-          <div className={`flex items-center justify-center gap-4 ${isHero ? 'mt-6' : 'mt-9 sm:mt-11'}`}>
+          <div className={`flex items-center justify-center gap-4 ${isHero ? 'mt-3' : 'mt-9 sm:mt-11'}`}>
             <button
               type="button"
               onClick={goPrev}
