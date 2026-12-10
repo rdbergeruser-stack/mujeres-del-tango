@@ -70,7 +70,7 @@ export default function Navbar() {
   const displayUsername = user ? extractUsername(user.user_metadata?.username || user.email) : '';
 
   return (
-    <header className="sticky top-0 z-40 bg-[#F7ECF4]/95 backdrop-blur-md text-[#251723] border-b border-[#DCBED4] shadow-sm">
+    <header className="sticky top-0 z-40 header-paper-texture backdrop-blur-md text-[#251723] border-b border-[#DCBED4] shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20 gap-4">
           {/* LOGO OFICIAL (sobre fondo claro para lucir el sombrero) */}
