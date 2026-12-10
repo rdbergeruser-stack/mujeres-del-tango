@@ -28,10 +28,10 @@ body {
   border-image: linear-gradient(135deg, #FF00FF 0%, #199DD0 100%) 1;
 }
 
-/* Textura suave de papel arrugado / plegado para el header claro (#F7ECF4) */
+/* Textura suave de papel arrugado orgánico para el header claro */
 .header-paper-texture {
-  background-color: #EFE0EB;
-  background-image: url('/images/header-paper.jpg?v=2');
+  background-color: #F3E5F0;
+  background-image: url('/images/header-paper.jpg?v=3');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
