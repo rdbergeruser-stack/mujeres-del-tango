@@ -30,8 +30,8 @@ body {
 
 /* Textura suave de papel arrugado / plegado para el header claro (#F7ECF4) */
 .header-paper-texture {
-  background-color: #F7ECF4;
-  background-image: url('/images/header-paper.jpg');
+  background-color: #EFE0EB;
+  background-image: url('/images/header-paper.jpg?v=2');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
