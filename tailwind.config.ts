@@ -48,8 +48,8 @@ export default {
         'dark-outline-variant': '#564052',
       },
       fontFamily: {
-        display: ['var(--font-bombing)', 'sans-serif'],
-        headline: ['var(--font-bombing)', 'sans-serif'],
+        display: ['var(--font-montserrat)', 'sans-serif'],
+        headline: ['var(--font-montserrat)', 'sans-serif'],
         title: ['var(--font-montserrat)', 'sans-serif'],
         body: ['var(--font-montserrat)', 'sans-serif'],
         label: ['var(--font-montserrat)', 'sans-serif'],
