@@ -15,43 +15,43 @@ const COLLECTIONS = [
   {
     name: 'Tita Merello',
     bio: 'Cantante, actriz y símbolo indiscutido de la cultura popular argentina. Dueña de un estilo inconfundible y una voz que desafió las convenciones de su época.',
-    instagram: '@mujeresdeltango',
+    instagram: '@mujeres.deltango',
     avatar_url: '/remeras/tita-popart-blanca.jpg'
   },
   {
     name: 'Paquita Bernardo',
     bio: 'La primera mujer bandoneonista profesional de la historia del tango (1900-1925). Audaz, virtuosa y popular, derribó la hegemonía del instrumento.',
-    instagram: '@mujeresdeltango',
+    instagram: '@mujeres.deltango',
     avatar_url: '/remeras/paquita-bernardo-blanca.jpg'
   },
   {
     name: "Eloísa D'Herbil",
     bio: "La primera mujer compositora de tangos (1842-1943), con más de 100 obras. Dama aristocrática que venció la prohibición del tango en su medio social.",
-    instagram: '@mujeresdeltango',
+    instagram: '@mujeres.deltango',
     avatar_url: '/remeras/baronesa-eloisa-negra.jpg'
   },
   {
     name: 'Rosita Quiroga',
     bio: 'Cantante y compositora (1896-1984), primera mujer que cantó tangos en la radiofonía argentina. De estilo reo y pionera en llevar el tango a Japón.',
-    instagram: '@mujeresdeltango',
+    instagram: '@mujeres.deltango',
     avatar_url: '/remeras/rosita-quiroga-blanca.jpg'
   },
   {
     name: 'Fermina Maristany',
     bio: 'Pianista, acordeonista, bandoneonista y directora de orquesta (1897-1985). Una música arrolladora que conquistó Barracas y los escenarios porteños.',
-    instagram: '@mujeresdeltango',
+    instagram: '@mujeres.deltango',
     avatar_url: '/remeras/fermina-maristany-negra.jpg'
   },
   {
     name: 'Nina Miranda',
     bio: 'Una de las grandes voces del Río de la Plata (1925-2012). Brilló en la época dorada con Donato Racciatti: "Su interpretación tenía algo que no enseñan en los conservatorios: ALMA".',
-    instagram: '@mujeresdeltango',
+    instagram: '@mujeres.deltango',
     avatar_url: '/remeras/nina-miranda-blanca.jpg'
   },
   {
     name: 'María Nieves',
     bio: 'Emblemática bailarina, milonguera y coreógrafa (1934-2026), referente indiscutida consagrada con el Día de la Bailarina de Tango (6 de septiembre).',
-    instagram: '@mujeresdeltango',
+    instagram: '@mujeres.deltango',
     avatar_url: '/remeras/maria-nieves-blanca.jpg'
   }
 ];

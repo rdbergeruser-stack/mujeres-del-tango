@@ -277,43 +277,43 @@ VALUES
   (
     'Tita Merello',
     'Cantante, actriz y símbolo indiscutido de la cultura popular argentina. Dueña de un estilo inconfundible y una voz que desafió las convenciones de su época.',
-    '@mujeresdeltango',
+    '@mujeres.deltango',
     '/remeras/tita-popart-blanca.jpg'
   ),
   (
     'Paquita Bernardo',
     'La primera mujer bandoneonista profesional de la historia del tango (1900-1925). Audaz, virtuosa y popular, derribó la hegemonía del instrumento.',
-    '@mujeresdeltango',
+    '@mujeres.deltango',
     '/remeras/paquita-bernardo-blanca.jpg'
   ),
   (
     'Eloísa D''Herbil',
     'La primera mujer compositora de tangos (1842-1943), con más de 100 obras. Dama aristocrática que venció la prohibición del tango en su medio social.',
-    '@mujeresdeltango',
+    '@mujeres.deltango',
     '/remeras/baronesa-eloisa-negra.jpg'
   ),
   (
     'Rosita Quiroga',
     'Cantante y compositora (1896-1984), primera mujer que cantó tangos en la radiofonía argentina. De estilo reo y pionera en llevar el tango a Japón.',
-    '@mujeresdeltango',
+    '@mujeres.deltango',
     '/remeras/rosita-quiroga-blanca.jpg'
   ),
   (
     'Fermina Maristany',
     'Pianista, acordeonista, bandoneonista y directora de orquesta (1897-1985). Una música arrolladora que conquistó Barracas y los escenarios porteños.',
-    '@mujeresdeltango',
+    '@mujeres.deltango',
     '/remeras/fermina-maristany-negra.jpg'
   ),
   (
     'Nina Miranda',
     'Una de las grandes voces del Río de la Plata (1925-2012). Brilló en la época dorada con Donato Racciatti: "Su interpretación tenía algo que no enseñan en los conservatorios: ALMA".',
-    '@mujeresdeltango',
+    '@mujeres.deltango',
     '/remeras/nina-miranda-blanca.jpg'
   ),
   (
     'María Nieves',
     'Emblemática bailarina, milonguera y coreógrafa (1934-2026), referente indiscutida consagrada con el Día de la Bailarina de Tango (6 de septiembre).',
-    '@mujeresdeltango',
+    '@mujeres.deltango',
     '/remeras/maria-nieves-blanca.jpg'
   )
 ON CONFLICT (name) DO UPDATE SET

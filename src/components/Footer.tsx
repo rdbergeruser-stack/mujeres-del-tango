@@ -41,15 +41,25 @@ export default function Footer() {
             </h4>
             <ul className="flex flex-col gap-1 text-sm text-dark-on-surface-variant">
               <li>WhatsApp: 343 543-9216</li>
-              <li>Instagram: @mujeresdeltango</li>
+              <li>
+                Instagram:{' '}
+                <a
+                  href="https://www.instagram.com/mujeres.deltango/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-dark-secondary hover:underline"
+                >
+                  @mujeres.deltango
+                </a>
+              </li>
             </ul>
             <div className="flex items-center gap-2 pt-2">
               <a
-                href="https://instagram.com/mujeresdeltango"
+                href="https://www.instagram.com/mujeres.deltango/"
                 target="_blank"
                 rel="noreferrer"
                 className="p-2.5 rounded-lg bg-dark-surface-container text-dark-on-surface hover:text-dark-primary hover:border-dark-primary border border-dark-outline-variant transition-colors"
-                title="Instagram @mujeresdeltango"
+                title="Instagram @mujeres.deltango"
               >
                 <Instagram className="w-4 h-4" />
               </a>

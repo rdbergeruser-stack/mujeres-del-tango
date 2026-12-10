@@ -1541,7 +1541,7 @@ export default function AdminPage() {
                   <h4 className="font-bold text-zinc-900 text-sm">{coll.name}</h4>
                   <p className="text-xs text-zinc-500 line-clamp-3">{coll.bio || 'Semblanza de la figura homenajeadas.'}</p>
                   <div className="pt-2 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-400">
-                    <span>{coll.instagram || '@mujeresdeltango'}</span>
+                    <span>{coll.instagram || '@mujeres.deltango'}</span>
                     <button
                       onClick={async () => {
                         if (!confirm(`¿Eliminar colección "${coll.name}"?`)) return;
